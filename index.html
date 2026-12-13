@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080a09">
+  <meta name="description" content="KinetikPulse: entrenamiento de gimnasio e intervalos de combate en una sola app. Rápido, local y privado.">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KinetikPulse">
+  <title>KinetikPulse · Entrenar</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css?v=15">
+</head>
+<body>
+  <a class="skip-link" href="#app" data-action="skip">Saltar al contenido</a>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button type="button" class="brand" data-route="entrenar" aria-label="KP KinetikPulse, ir a Entrenar">
+          <span class="brand-mark" aria-hidden="true">KP</span>
+          <span class="brand-name">Kinetik<span>Pulse</span></span>
+        </button>
+
+        <nav class="topnav" aria-label="Navegación principal">
+          <button type="button" class="nav-btn" data-route="entrenar">Entrenar</button>
+          <button type="button" class="nav-btn" data-route="intervalos">Intervalos</button>
+          <button type="button" class="nav-btn" data-route="progreso">Progreso</button>
+          <button type="button" class="nav-btn" data-route="historial">Historial</button>
+        </nav>
+
+        <div class="topbar-right">
+          <button type="button" class="session-chip" id="sessionChip" data-action="session-continue" hidden>
+            <span class="dot" aria-hidden="true"></span> En curso
+            <time data-live-start="0">0:00</time>
+          </button>
+          <button type="button" class="icon-btn" data-action="open-settings" aria-label="Ajustes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main" id="app" tabindex="-1"></main>
+
+    <nav class="tabbar" aria-label="Navegación principal">
+      <button type="button" data-route="entrenar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6M20 9v6M7 7v10M17 7v10M7 12h10"></path></svg>
+        <span>Entrenar</span>
+      </button>
+      <button type="button" data-route="intervalos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M9 2h6"></path></svg>
+        <span>Intervalos</span>
+      </button>
+      <button type="button" data-route="progreso">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"></path><path d="M7 15l4-4 3 2 5-6"></path></svg>
+        <span>Progreso</span>
+      </button>
+      <button type="button" data-route="historial">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+        <span>Historial</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="overlayRoot"></div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p style="padding:24px;color:#f3f7ee;background:#080a09">KinetikPulse necesita JavaScript para funcionar. Actívalo en tu navegador.</p>
+  </noscript>
+
+  <!-- Scripts clásicos con defer: funcionan servidos por HTTP y también abiertos como archivo. -->
+  <script defer src="js/catalogo.js?v=15"></script>
+  <script defer src="js/core.js?v=15"></script>
+  <script defer src="js/workout.js?v=15"></script>
+  <script defer src="js/intervals.js?v=15"></script>
+  <script defer src="js/app.js?v=15"></script>
+</body>
+</html>

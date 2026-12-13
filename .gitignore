@@ -1,0 +1,15 @@
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores y herramientas
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporales y registros
+*.log
+*.tmp
+*.bak
