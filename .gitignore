@@ -13,3 +13,9 @@ desktop.ini
 *.log
 *.tmp
 *.bak
+
+# Secretos
+.env
+.env.*
+*.key
+*.pem
