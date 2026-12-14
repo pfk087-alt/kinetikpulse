@@ -5,16 +5,17 @@
  */
 'use strict';
 
-const CACHE = 'kinetikpulse-v16';
+const CACHE = 'kinetikpulse-v17';
 const ASSETS = [
   './',
   './index.html',
-  './css/app.css?v=15',
-  './js/catalogo.js?v=15',
-  './js/core.js?v=15',
-  './js/workout.js?v=15',
-  './js/intervals.js?v=15',
-  './js/app.js?v=15',
+  './css/app.css?v=16',
+  './js/catalogo.js?v=16',
+  './js/i18n.js?v=16',
+  './js/core.js?v=16',
+  './js/workout.js?v=16',
+  './js/intervals.js?v=16',
+  './js/app.js?v=16',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',

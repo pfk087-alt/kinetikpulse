@@ -80,7 +80,7 @@
       historial: 'KinetikPulse · Historial',
       sesion: 'KinetikPulse · Sesión en curso'
     };
-    document.title = titles[route] || 'KinetikPulse';
+    document.title = window.KP_I18N ? window.KP_I18N.t(titles[route] || 'KinetikPulse') : (titles[route] || 'KinetikPulse');
   }
 
   function render() {
@@ -853,6 +853,15 @@
     const steps = [0.5, 1, 2.5, 5];
 
     return '<div class="settings-section">' +
+      '<h3>Idioma</h3>' +
+      '<div class="field"><label for="setLang">Idioma</label>' +
+        '<select class="select" id="setLang" data-no-i18n>' +
+          (window.KP_I18N ? window.KP_I18N.langs().map((l) =>
+            '<option value="' + l.code + '"' + (l.code === window.KP_I18N.lang() ? ' selected' : '') + '>' + l.label + '</option>').join('') : '') +
+        '</select></div>' +
+      '<p class="small">La app se traduce al instante. Los nombres de tus ejercicios personalizados no se traducen.</p>' +
+    '</div>' +
+    '<div class="settings-section">' +
       '<h3>Sesión</h3>' +
       '<div class="field"><label for="setRest">Descanso por defecto</label>' +
         '<select class="select" id="setRest">' + rests.map((r) =>
@@ -910,6 +919,15 @@
         const setVibe = dlg.querySelector('#setVibe');
         const importFile = dlg.querySelector('#importFile');
 
+        const setLang = dlg.querySelector('#setLang');
+        if (setLang) setLang.addEventListener('change', () => {
+          if (window.KP_I18N) window.KP_I18N.setLang(setLang.value);
+          KP.updateSettings({ idioma: setLang.value });
+          render();
+          // Reabrir Ajustes para que el propio panel aparezca ya en el nuevo idioma.
+          if (closeSettings) closeSettings(null);
+          openSettings();
+        });
         setRest.addEventListener('change', () => KP.updateSettings({ descansoDefectoSeg: Number(setRest.value) }));
         setStep.addEventListener('change', () => KP.updateSettings({ pasoPesoKg: Number(setStep.value) }));
         setGoal.addEventListener('change', () => {
@@ -1171,6 +1189,9 @@
       await KP.store.init();
     } catch (err) {
       console.error(err);
+    }
+    if (window.KP_I18N && KP.state.settings.idioma !== window.KP_I18N.lang()) {
+      KP.updateSettings({ idioma: window.KP_I18N.lang() });
     }
     render();
     setInterval(clockTick, 1000);

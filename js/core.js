@@ -26,14 +26,15 @@
 
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
-  // Números en formato español: 62,5 · 1.250
+  // Números en el idioma activo: 62,5 · 1.250 (es) · 62.5 · 1,250 (en)
+  const locale = () => (window.KP_I18N ? window.KP_I18N.locale() : 'es-ES');
   const fmtNum = (n, decimals) => {
     const num = Number(n);
     if (!isFinite(num)) return '0';
     const d = decimals == null ? (Math.abs(num % 1) > 0.001 ? 1 : 0) : decimals;
-    return num.toFixed(d).replace('.', ',');
+    return num.toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
   };
-  const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString('es-ES');
+  const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString(locale());
   const parseNum = (str) => {
     const n = parseFloat(String(str == null ? '' : str).replace(',', '.').replace(/[^\d.\-]/g, ''));
     return isFinite(n) ? n : 0;
@@ -70,13 +71,13 @@
   };
   const isSameDay = (a, b) => startOfDay(a) === startOfDay(b);
 
-  const fmtDate = (ts) => new Date(ts).toLocaleDateString('es-ES', {
+  const fmtDate = (ts) => new Date(ts).toLocaleDateString(locale(), {
     weekday: 'short', day: 'numeric', month: 'short'
   });
-  const fmtDateLong = (ts) => new Date(ts).toLocaleDateString('es-ES', {
+  const fmtDateLong = (ts) => new Date(ts).toLocaleDateString(locale(), {
     weekday: 'long', day: 'numeric', month: 'long'
   });
-  const fmtTime = (ts) => new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const fmtTime = (ts) => new Date(ts).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
   const capitalize = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
@@ -88,6 +89,7 @@
     sonido: true,
     volumen: 0.7,
     vibracion: true,
+    idioma: 'es',
     unidades: 'kg',
     objetivoSemanalSesiones: 3
   });
@@ -283,7 +285,7 @@
       return dist + fmtClock(set.tiempoSeg || 0);
     }
     const weight = ex.tipo === 'reps'
-      ? (set.pesoKg ? '+' + fmtNum(set.pesoKg) + ' kg' : 'PC')
+      ? (set.pesoKg ? '+' + fmtNum(set.pesoKg) + ' kg' : (window.KP_I18N ? window.KP_I18N.t('PC') : 'PC'))
       : fmtNum(set.pesoKg) + ' kg';
     return weight + ' × ' + (set.reps || 0);
   }
