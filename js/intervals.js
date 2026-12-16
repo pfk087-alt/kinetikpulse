@@ -76,8 +76,10 @@
     '</div>';
   }
 
-  /* Duraciones del formulario: se introducen en minutos y segundos por
-     separado, pero internamente todo sigue guardándose en segundos. */
+  /* Duraciones del formulario: se eligen con dos ruedas (minutos y segundos)
+     que se deslizan con el dedo o con la rueda del ratón, con snap al valor
+     centrado. Sin flechitas, sin botones y sin teclear: la rueda es la única
+     vía de edición. Internamente todo sigue guardándose en segundos. */
   const DUR_MAX = {
     preparacionSeg: 600,
     trabajoSeg: 3600,
@@ -85,23 +87,91 @@
     descansoLargoSeg: 1800
   };
 
-  function durField(idBase, label, field, secStep) {
-    const total = Math.max(0, Math.round(config[field] || 0));
+  const WHEEL_ITEM = 36; // px por valor; debe coincidir con .wheel-item en CSS
+
+  function wheelColumn(idBase, labelId, field, part, max, value, unit) {
+    let items = '<div class="wheel-spacer" aria-hidden="true"></div>';
+    for (let v = 0; v <= max; v++) {
+      items += '<div class="wheel-item' + (v === value ? ' is-active' : '') + '" data-v="' + v + '">' + v + '</div>';
+    }
+    items += '<div class="wheel-spacer" aria-hidden="true"></div>';
+    return '<div class="wheel-col">' +
+      '<div class="wheel" id="' + idBase + '" data-wheel data-field="' + field + '" data-part="' + part + '" data-max="' + max + '" tabindex="0" role="spinbutton" aria-labelledby="' + labelId + ' ' + idBase + 'U" aria-valuemin="0" aria-valuemax="' + max + '" aria-valuenow="' + value + '">' + items + '</div>' +
+      '<span class="wheel-unit" id="' + idBase + 'U">' + unit + '</span>' +
+    '</div>';
+  }
+
+  function durField(idBase, label, field) {
+    const total = Math.min(Math.max(0, Math.round(config[field] || 0)), DUR_MAX[field]);
     const mins = Math.floor(total / 60);
     const secs = total % 60;
     return '<div class="field">' +
-      '<label id="' + idBase + 'Lbl">' + label + '</label>' +
-      '<div class="row-2">' +
-        '<div class="dur-part">' +
-          '<input class="input" id="' + idBase + 'Min" data-dur="' + field + '" data-part="min" type="number" inputmode="numeric" min="0" max="' + Math.floor(DUR_MAX[field] / 60) + '" step="1" value="' + mins + '" aria-labelledby="' + idBase + 'Lbl ' + idBase + 'MinU">' +
-          '<span class="dur-unit" id="' + idBase + 'MinU">min</span>' +
-        '</div>' +
-        '<div class="dur-part">' +
-          '<input class="input" id="' + idBase + 'Sec" data-dur="' + field + '" data-part="sec" type="number" inputmode="numeric" min="0" max="59" step="' + secStep + '" value="' + secs + '" aria-labelledby="' + idBase + 'Lbl ' + idBase + 'SecU">' +
-          '<span class="dur-unit" id="' + idBase + 'SecU">seg</span>' +
-        '</div>' +
+      '<span class="field-label" id="' + idBase + 'Lbl">' + label + '</span>' +
+      '<div class="dur-wheels" role="group" aria-labelledby="' + idBase + 'Lbl">' +
+        wheelColumn(idBase + 'Min', idBase + 'Lbl', field, 'min', Math.floor(DUR_MAX[field] / 60), mins, 'min') +
+        wheelColumn(idBase + 'Sec', idBase + 'Lbl', field, 'sec', 59, secs, 'seg') +
       '</div>' +
     '</div>';
+  }
+
+  function wheelValue(wheel) {
+    const max = parseInt(wheel.dataset.max, 10) || 0;
+    return Math.max(0, Math.min(max, Math.round(wheel.scrollTop / WHEEL_ITEM)));
+  }
+
+  function paintWheel(wheel) {
+    const value = wheelValue(wheel);
+    wheel.setAttribute('aria-valuenow', String(value));
+    wheel.querySelectorAll('.wheel-item').forEach((item) => {
+      item.classList.toggle('is-active', parseInt(item.dataset.v, 10) === value);
+    });
+    return value;
+  }
+
+  function commitWheels(wrap) {
+    const minWheel = wrap.querySelector('[data-part="min"]');
+    const secWheel = wrap.querySelector('[data-part="sec"]');
+    if (!minWheel || !secWheel) return;
+    const field = minWheel.dataset.field;
+    const mins = paintWheel(minWheel);
+    const secs = paintWheel(secWheel);
+    config[field] = Math.min(mins * 60 + secs, DUR_MAX[field]);
+  }
+
+  function setWheel(wheel, value, smooth) {
+    const max = parseInt(wheel.dataset.max, 10) || 0;
+    const v = Math.max(0, Math.min(max, Math.round(value)));
+    wheel.scrollTo({ top: v * WHEEL_ITEM, behavior: smooth ? 'smooth' : 'auto' });
+    paintWheel(wheel);
+  }
+
+  function bindWheel(wheel) {
+    const wrap = wheel.closest('.field');
+    const field = wheel.dataset.field;
+    const total = Math.min(Math.max(0, Math.round(config[field] || 0)), DUR_MAX[field]);
+    const initial = wheel.dataset.part === 'min' ? Math.floor(total / 60) : total % 60;
+    // Posición inicial: la rueda arranca en el valor actual de la duración.
+    wheel.scrollTop = initial * WHEEL_ITEM;
+    requestAnimationFrame(() => { wheel.scrollTop = initial * WHEEL_ITEM; paintWheel(wheel); });
+    paintWheel(wheel);
+    let raf = 0;
+    wheel.addEventListener('scroll', () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; if (wrap) commitWheels(wrap); });
+    }, { passive: true });
+    wheel.addEventListener('click', (ev) => {
+      const item = ev.target.closest('.wheel-item');
+      if (item) setWheel(wheel, parseInt(item.dataset.v, 10), true);
+    });
+    wheel.addEventListener('keydown', (ev) => {
+      const step = (ev.key === 'PageUp' || ev.key === 'PageDown') ? 5 : 1;
+      let next = null;
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') next = wheelValue(wheel) - step;
+      else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') next = wheelValue(wheel) + step;
+      else if (ev.key === 'Home') next = 0;
+      else if (ev.key === 'End') next = parseInt(wheel.dataset.max, 10) || 0;
+      if (next !== null) { ev.preventDefault(); setWheel(wheel, next, true); }
+    });
   }
 
   function renderIntervals() {
@@ -119,12 +189,12 @@
         '<div class="card config-panel" aria-labelledby="customTitle">' +
           '<div class="section-head"><h2 class="h3" id="customTitle">Configuración</h2><span class="badge">' + esc(config.nombre) + '</span></div>' +
           '<div class="config-grid">' +
-            durField('cfgPrep', 'Preparación', 'preparacionSeg', 5) +
-            durField('cfgWork', 'Trabajo', 'trabajoSeg', 5) +
-            durField('cfgRest', 'Descanso', 'descansoSeg', 5) +
+            durField('cfgPrep', 'Preparación', 'preparacionSeg') +
+            durField('cfgWork', 'Trabajo', 'trabajoSeg') +
+            durField('cfgRest', 'Descanso', 'descansoSeg') +
             '<div class="field"><label for="cfgRounds">Rondas</label><input class="input" id="cfgRounds" data-cfg="rondas" type="number" inputmode="numeric" min="1" max="99" step="1" value="' + config.rondas + '"></div>' +
             '<div class="field"><label for="cfgLongEvery">Descanso largo cada (rondas)</label><input class="input" id="cfgLongEvery" data-cfg="descansoLargoCada" type="number" inputmode="numeric" min="0" max="99" step="1" value="' + config.descansoLargoCada + '"></div>' +
-            durField('cfgLong', 'Descanso largo', 'descansoLargoSeg', 10) +
+            durField('cfgLong', 'Descanso largo', 'descansoLargoSeg') +
           '</div>' +
           '<p class="config-help">El descanso largo es opcional: pon 0 en «cada» para desactivarlo.</p>' +
           '<div class="btn-row mt-16">' +
@@ -143,16 +213,7 @@
         config[field] = value;
       });
     });
-    app.querySelectorAll('[data-dur]').forEach((input) => {
-      input.addEventListener('input', () => {
-        const field = input.dataset.dur;
-        const wrap = input.closest('.field');
-        if (!wrap) return;
-        const mins = Math.max(0, Math.round(U.parseNum(wrap.querySelector('[data-part="min"]').value)));
-        const secs = Math.max(0, Math.round(U.parseNum(wrap.querySelector('[data-part="sec"]').value)));
-        config[field] = Math.min(mins * 60 + secs, DUR_MAX[field]);
-      });
-    });
+    app.querySelectorAll('[data-wheel]').forEach(bindWheel);
   }
 
   function savePreset() {
