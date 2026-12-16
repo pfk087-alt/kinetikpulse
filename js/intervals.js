@@ -76,6 +76,34 @@
     '</div>';
   }
 
+  /* Duraciones del formulario: se introducen en minutos y segundos por
+     separado, pero internamente todo sigue guardándose en segundos. */
+  const DUR_MAX = {
+    preparacionSeg: 600,
+    trabajoSeg: 3600,
+    descansoSeg: 1800,
+    descansoLargoSeg: 1800
+  };
+
+  function durField(idBase, label, field, secStep) {
+    const total = Math.max(0, Math.round(config[field] || 0));
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return '<div class="field">' +
+      '<label id="' + idBase + 'Lbl">' + label + '</label>' +
+      '<div class="row-2">' +
+        '<div class="dur-part">' +
+          '<input class="input" id="' + idBase + 'Min" data-dur="' + field + '" data-part="min" type="number" inputmode="numeric" min="0" max="' + Math.floor(DUR_MAX[field] / 60) + '" step="1" value="' + mins + '" aria-labelledby="' + idBase + 'Lbl ' + idBase + 'MinU">' +
+          '<span class="dur-unit" id="' + idBase + 'MinU">min</span>' +
+        '</div>' +
+        '<div class="dur-part">' +
+          '<input class="input" id="' + idBase + 'Sec" data-dur="' + field + '" data-part="sec" type="number" inputmode="numeric" min="0" max="59" step="' + secStep + '" value="' + secs + '" aria-labelledby="' + idBase + 'Lbl ' + idBase + 'SecU">' +
+          '<span class="dur-unit" id="' + idBase + 'SecU">seg</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
   function renderIntervals() {
     const user = KP.state.presets || [];
     const html =
@@ -91,12 +119,12 @@
         '<div class="card config-panel" aria-labelledby="customTitle">' +
           '<div class="section-head"><h2 class="h3" id="customTitle">Configuración</h2><span class="badge">' + esc(config.nombre) + '</span></div>' +
           '<div class="config-grid">' +
-            '<div class="field"><label for="cfgPrep">Preparación (s)</label><input class="input" id="cfgPrep" data-cfg="preparacionSeg" type="number" inputmode="numeric" min="0" max="600" step="5" value="' + config.preparacionSeg + '"></div>' +
-            '<div class="field"><label for="cfgWork">Trabajo (s)</label><input class="input" id="cfgWork" data-cfg="trabajoSeg" type="number" inputmode="numeric" min="5" max="3600" step="5" value="' + config.trabajoSeg + '"></div>' +
-            '<div class="field"><label for="cfgRest">Descanso (s)</label><input class="input" id="cfgRest" data-cfg="descansoSeg" type="number" inputmode="numeric" min="0" max="1800" step="5" value="' + config.descansoSeg + '"></div>' +
+            durField('cfgPrep', 'Preparación', 'preparacionSeg', 5) +
+            durField('cfgWork', 'Trabajo', 'trabajoSeg', 5) +
+            durField('cfgRest', 'Descanso', 'descansoSeg', 5) +
             '<div class="field"><label for="cfgRounds">Rondas</label><input class="input" id="cfgRounds" data-cfg="rondas" type="number" inputmode="numeric" min="1" max="99" step="1" value="' + config.rondas + '"></div>' +
             '<div class="field"><label for="cfgLongEvery">Descanso largo cada (rondas)</label><input class="input" id="cfgLongEvery" data-cfg="descansoLargoCada" type="number" inputmode="numeric" min="0" max="99" step="1" value="' + config.descansoLargoCada + '"></div>' +
-            '<div class="field"><label for="cfgLongSec">Descanso largo (s)</label><input class="input" id="cfgLongSec" data-cfg="descansoLargoSeg" type="number" inputmode="numeric" min="0" max="1800" step="10" value="' + config.descansoLargoSeg + '"></div>' +
+            durField('cfgLong', 'Descanso largo', 'descansoLargoSeg', 10) +
           '</div>' +
           '<p class="config-help">El descanso largo es opcional: pon 0 en «cada» para desactivarlo.</p>' +
           '<div class="btn-row mt-16">' +
@@ -113,6 +141,16 @@
         const field = input.dataset.cfg;
         const value = Math.max(0, Math.round(U.parseNum(input.value)));
         config[field] = value;
+      });
+    });
+    app.querySelectorAll('[data-dur]').forEach((input) => {
+      input.addEventListener('input', () => {
+        const field = input.dataset.dur;
+        const wrap = input.closest('.field');
+        if (!wrap) return;
+        const mins = Math.max(0, Math.round(U.parseNum(wrap.querySelector('[data-part="min"]').value)));
+        const secs = Math.max(0, Math.round(U.parseNum(wrap.querySelector('[data-part="sec"]').value)));
+        config[field] = Math.min(mins * 60 + secs, DUR_MAX[field]);
       });
     });
   }
