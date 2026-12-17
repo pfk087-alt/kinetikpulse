@@ -406,7 +406,7 @@
     let s = active();
     if (s) { goSession(); return s; }
     s = {
-      id: U.uid('s'), tipo: 'gimnasio', inicio: Date.now(), fin: null,
+      id: U.uid('s'), tipo: 'gimnasio', inicio: Date.now(), fin: null, lastActivity: Date.now(),
       estado: 'en_curso', nombre: 'Sesión de gimnasio', ejercicios: [], intervalo: null
     };
     KP.state.sessions.push(s);
@@ -427,6 +427,7 @@
       s.ejercicios.push(se);
     }
     focusId = se.id;
+    s.lastActivity = Date.now();
     KP.state.lastVariant[ex.baseId || ex.id] = ex.varianteId || null;
     KP.store.save();
     goSession();
@@ -514,6 +515,7 @@
     }
     const record = KP.isRecord(se.exerciseId, set);
     se.series.push(set);
+    s.lastActivity = set.completadaEn;
     lastUndo = { seId: se.id, setId: set.id };
     KP.store.save();
     focusId = se.id;
@@ -546,6 +548,7 @@
     }
     if (!removed) return;
     lastUndo = null;
+    s.lastActivity = Date.now();
     cancelRest();
     KP.store.save();
     KP.render();
@@ -568,6 +571,7 @@
     }).then((ok) => {
       if (!ok) return;
       se.series = se.series.filter((x) => x.id !== setId);
+      s.lastActivity = Date.now();
       cancelRest();
       KP.store.save();
       KP.render();
@@ -589,6 +593,7 @@
     }).then((ok) => {
       if (!ok) return;
       s.ejercicios = s.ejercicios.filter((x) => x.id !== seId);
+      s.lastActivity = Date.now();
       drafts.delete(seId);
       cancelRest();
       if (focusId === seId) focusId = null;
@@ -624,6 +629,7 @@
             const next = KP.byId(btn.dataset.vid);
             if (next) {
               se.exerciseId = next.id;
+              s.lastActivity = Date.now();
               drafts.delete(seId);
               KP.state.lastVariant[next.baseId] = next.varianteId || null;
               KP.store.save();
@@ -717,7 +723,7 @@
     if (!src) return;
     if (active()) { KP.toast('Ya tienes una sesión en curso. Termínala o descártala primero.'); return; }
     const session = {
-      id: U.uid('s'), tipo: 'gimnasio', inicio: Date.now(), fin: null,
+      id: U.uid('s'), tipo: 'gimnasio', inicio: Date.now(), fin: null, lastActivity: Date.now(),
       estado: 'en_curso', nombre: src.nombre || 'Sesión de gimnasio',
       ejercicios: (src.ejercicios || []).filter((se) => KP.byId(se.exerciseId)).map((se, i) => ({
         id: U.uid('se'), exerciseId: se.exerciseId, orden: i, series: []

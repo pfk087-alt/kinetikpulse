@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const CACHE = 'kinetikpulse-v19';
+const CACHE = 'kinetikpulse-v20';
 const ASSETS = [
   './',
   './index.html',

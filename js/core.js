@@ -104,7 +104,8 @@
     restMemory: {},
     lastVariant: {},
     presets: [],
-    iosHintShown: false
+    iosHintShown: false,
+    autoCloseNotice: null
   });
 
   let state = defaultState();
@@ -124,6 +125,7 @@
     out.restMemory = raw.restMemory && typeof raw.restMemory === 'object' ? raw.restMemory : {};
     out.lastVariant = raw.lastVariant && typeof raw.lastVariant === 'object' ? raw.lastVariant : {};
     out.presets = Array.isArray(raw.presets) ? raw.presets : [];
+    out.autoCloseNotice = raw.autoCloseNotice && typeof raw.autoCloseNotice === 'object' ? raw.autoCloseNotice : null;
     if (raw.activeSessionId && !out.sessions.some((s) => s.id === raw.activeSessionId)) {
       out.activeSessionId = null;
     }
@@ -267,6 +269,63 @@
 
   function finishedSessions() {
     return state.sessions.filter((s) => s.estado === 'terminada');
+  }
+
+  /* ───────────────── Cierre automático por inactividad ─────────────────
+   * Si una sesión queda abierta y no se registra actividad real del
+   * entrenamiento (series, ejercicios, inicio) durante 15 minutos, la
+   * sesión se cierra sola y su fin queda en la última actividad: el
+   * tiempo muerto no cuenta en la duración. Los descansos normales
+   * entre series son mucho más cortos que el umbral. */
+
+  const INACTIVITY_LIMIT_MS = 15 * 60 * 1000;
+
+  /** Última actividad real de una sesión (con respaldo para sesiones antiguas sin el campo). */
+  function lastActivityOf(session) {
+    if (!session) return 0;
+    if (session.lastActivity) return session.lastActivity;
+    let last = session.inicio || 0;
+    for (const se of session.ejercicios || []) {
+      for (const set of se.series || []) {
+        if (set.completadaEn && set.completadaEn > last) last = set.completadaEn;
+      }
+    }
+    return last;
+  }
+
+  /** Marca actividad real en la sesión en curso (o en la indicada). */
+  function touchActivity(session) {
+    const s = session || activeSession();
+    if (!s || s.estado !== 'en_curso') return;
+    s.lastActivity = Date.now();
+  }
+
+  /**
+   * Cierra la sesión en curso si lleva más de 15 min sin actividad.
+   * Devuelve la sesión afectada (cerrada o descartada) o null si no tocaba.
+   * La sesión con series queda guardada como terminada, con fin = última
+   * actividad y marcada con cierreAuto: 'inactividad'; deja un aviso
+   * pendiente (state.autoCloseNotice) para mostrarlo una sola vez.
+   * Una sesión olvidada sin ninguna serie se descarta en silencio, igual
+   * que al terminarla a mano sin series.
+   */
+  function checkInactivity(now) {
+    const s = activeSession();
+    if (!s) return null;
+    const t = typeof now === 'number' ? now : Date.now();
+    const last = lastActivityOf(s);
+    if (!last || t - last <= INACTIVITY_LIMIT_MS) return null;
+    if (sessionSets(s) > 0) {
+      s.estado = 'terminada';
+      s.fin = last;
+      s.cierreAuto = 'inactividad';
+      state.autoCloseNotice = { inicio: s.inicio, fin: last };
+    } else {
+      state.sessions = state.sessions.filter((x) => x.id !== s.id);
+    }
+    if (state.activeSessionId === s.id) state.activeSessionId = null;
+    save();
+    return s;
   }
 
   /** Volumen de una serie (criterio único en toda la app). */
@@ -713,6 +772,10 @@
   KP.shortName = shortName;
   KP.activeSession = activeSession;
   KP.finishedSessions = finishedSessions;
+  KP.lastActivityOf = lastActivityOf;
+  KP.touchActivity = touchActivity;
+  KP.checkInactivity = checkInactivity;
+  KP.INACTIVITY_LIMIT_MS = INACTIVITY_LIMIT_MS;
   KP.setVolume = setVolume;
   KP.setLabel = setLabel;
   KP.sessionVolume = sessionVolume;

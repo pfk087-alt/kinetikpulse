@@ -1184,6 +1184,26 @@
 
   window.addEventListener('hashchange', () => render());
 
+  /* ─────────── Cierre por inactividad: aviso único y vigilancia ─────────── */
+
+  // Muestra el aviso del cierre automático una sola vez y lo da por visto.
+  function showAutoCloseNotice() {
+    if (!KP.state.autoCloseNotice) return;
+    KP.state.autoCloseNotice = null;
+    KP.store.save();
+    KP.toast('Tu sesión se cerró sola por inactividad. Duración registrada: hasta tu última serie.', { duration: 10000 });
+  }
+
+  // Si la sesión en curso superó el umbral de inactividad, la cierra
+  // (la lógica vive en KP.checkInactivity) y refresca la pantalla.
+  function inactivityCheck() {
+    if (!KP.checkInactivity || !KP.checkInactivity()) return;
+    if (KP.workout && KP.workout.hasRest && KP.workout.hasRest()) KP.workout.closeRest();
+    KP.wake.release();
+    render();
+    showAutoCloseNotice();
+  }
+
   async function boot() {
     try {
       await KP.store.init();
@@ -1193,9 +1213,18 @@
     if (window.KP_I18N && KP.state.settings.idioma !== window.KP_I18N.lang()) {
       KP.updateSettings({ idioma: window.KP_I18N.lang() });
     }
+    // Sesión olvidada abierta durante horas con la app cerrada: se cierra
+    // aquí, antes del primer render, con la duración recortada.
+    if (KP.checkInactivity) KP.checkInactivity();
     render();
+    showAutoCloseNotice();
     setInterval(clockTick, 1000);
     clockTick();
+    // Vigilancia periódica con la app abierta y al volver a primer plano.
+    setInterval(inactivityCheck, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') inactivityCheck();
+    });
     registerSW();
 
     if (isIOS() && !isStandalone() && !KP.state.iosHintShown) {
