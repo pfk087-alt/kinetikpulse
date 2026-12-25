@@ -14,6 +14,78 @@
 
   KP.actions = KP.actions || {};
 
+  /* ─────────────────────────────── Pictogramas ─────────────────────────────── */
+
+  // Clave de pictograma de un ejercicio (baseId) o de una base de biblioteca
+  // (id). Los personalizados usan el pictograma genérico.
+  function pictogramKey(ex) {
+    if (!ex) return null;
+    if (ex.custom) return 'generico';
+    return ex.baseId || ex.id || null;
+  }
+
+  function pictogramURI(ex) {
+    const pics = KP.pictogramas;
+    if (!pics) return null;
+    const key = pictogramKey(ex);
+    return (key && pics[key]) || pics['generico'] || null;
+  }
+
+  // Miniatura junto al nombre. Al tocarla se abre el pictograma en grande
+  // (acción global 'pictogram'): en la biblioteca, onLibraryClick la deja
+  // pasar sin seleccionar el ejercicio; en el resto de vistas no hay
+  // manejador intermedio y el [data-action] más cercano es la miniatura.
+  // Dentro de un <button> (exItemHTML) se usa <span> para no anidar botones.
+  function pictogramThumbHTML(ex, className, tag) {
+    const uri = pictogramURI(ex);
+    if (!uri) return '';
+    const key = pictogramKey(ex) || 'generico';
+    const attrs = ' class="' + className + '" data-action="pictogram" data-picto="' + esc(key) + '"' +
+      ' data-name="' + esc(ex.nombre || '') + '"' +
+      ' aria-label="Ver pictograma de ' + esc(ex.nombre || 'ejercicio') + '"';
+    const img = '<img src="' + uri + '" alt="" loading="lazy">';
+    if (tag === 'span') return '<span' + attrs + ' role="button">' + img + '</span>';
+    return '<button type="button"' + attrs + '>' + img + '</button>';
+  }
+
+  KP.pictogramThumbHTML = pictogramThumbHTML;
+
+  // Visor a pantalla completa en #overlayRoot (mismo patrón que el descanso).
+  KP.openPictogram = function (key, name) {
+    const pics = KP.pictogramas;
+    const uri = (pics && (pics[key] || pics['generico'])) || null;
+    if (!uri) return;
+    const root = document.getElementById('overlayRoot');
+    if (!root) return;
+    const old = root.querySelector('.pic-overlay');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'pic-overlay';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Pictograma de ' + (name || 'ejercicio'));
+    el.innerHTML =
+      '<figure class="pic-figure">' +
+        '<img src="' + uri + '" alt="">' +
+        (name ? '<figcaption>' + esc(name) + '</figcaption>' : '') +
+      '</figure>' +
+      '<button type="button" class="icon-btn pic-close" aria-label="Cerrar pictograma">✕</button>';
+    root.appendChild(el);
+    document.body.classList.add('is-locked');
+    const onKey = (ev) => { if (ev.key === 'Escape') close(); };
+    const close = () => {
+      el.remove();
+      document.body.classList.remove('is-locked');
+      document.removeEventListener('keydown', onKey);
+    };
+    el.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+  };
+
+  KP.actions['pictogram'] = (el) => {
+    KP.openPictogram(el.dataset.picto, el.dataset.name || '');
+  };
+
   /* ─────────────────────────────── Iconos ─────────────────────────────── */
 
   const ICONS = {
@@ -329,6 +401,7 @@
           const fav = KP.state.favoritos.indexOf(b.id) >= 0;
           const count = b.custom ? 'Personalizado' : (b.variantes && b.variantes.length ? b.variantes.length + ' variantes' : 'Ejercicio');
           return '<div class="lib-item">' +
+            pictogramThumbHTML(b, 'lib-pic') +
             '<button type="button" class="lib-main-btn" data-base="' + esc(b.id) + '">' +
               '<span class="lib-main"><span class="lib-name">' + esc(b.nombre) + '</span>' +
               '<span class="lib-sub">' + esc(b.grupo) + ' · ' + esc(count) + '</span></span>' +
@@ -340,6 +413,7 @@
 
         function exItemHTML(ex) {
           return '<button type="button" class="lib-item" data-pick-ex="' + esc(ex.id) + '">' +
+            pictogramThumbHTML(ex, 'lib-pic', 'span') +
             '<span class="lib-main"><span class="lib-name">' + esc(KP.baseName(ex)) + '</span>' +
             '<span class="lib-sub">' + esc(ex.grupo) + (ex.variante ? ' · variante' : '') + '</span></span>' +
             '<span class="lib-add" aria-hidden="true">＋</span>' +
@@ -427,6 +501,9 @@
         }
 
         function onLibraryClick(ev) {
+          // La miniatura del pictograma la gestiona la acción global: no
+          // debe seleccionar el ejercicio ni abrir sus variantes.
+          if (ev.target.closest('[data-action="pictogram"]')) return;
           const back = ev.target.closest('[data-view-list]');
           if (back) { setView('list'); return; }
           const create = ev.target.closest('[data-view-create]');

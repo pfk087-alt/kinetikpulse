@@ -5,12 +5,13 @@
  */
 'use strict';
 
-const CACHE = 'kinetikpulse-v20';
+const CACHE = 'kinetikpulse-v21';
 const ASSETS = [
   './',
   './index.html',
   './css/app.css?v=16',
   './js/catalogo.js?v=16',
+  './js/pictogramas.js?v=16',
   './js/i18n.js?v=16',
   './js/core.js?v=16',
   './js/workout.js?v=16',

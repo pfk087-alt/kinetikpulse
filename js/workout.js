@@ -350,14 +350,17 @@
     ) : '';
 
     return '<article class="exercise-card' + (isActive ? ' is-active' : '') + '" aria-labelledby="ex-title-' + se.id + '">' +
-      '<button type="button" class="ex-head" data-action="session-focus" data-se="' + se.id + '" aria-expanded="' + isActive + '">' +
-        '<span class="ex-titles">' +
-          '<span class="ex-name" id="ex-title-' + se.id + '">' + esc(ex.nombre) + '</span>' +
-          (ex.variante ? '<span class="ex-variant">' + esc(ex.variante) + '</span>' : '') +
-          '<span class="ex-meta">' + esc(meta) + '</span>' +
-        '</span>' +
-        '<span class="chev" aria-hidden="true">▾</span>' +
-      '</button>' +
+      '<div class="ex-head-row">' +
+        (KP.pictogramThumbHTML ? KP.pictogramThumbHTML(ex, 'ex-pic') : '') +
+        '<button type="button" class="ex-head" data-action="session-focus" data-se="' + se.id + '" aria-expanded="' + isActive + '">' +
+          '<span class="ex-titles">' +
+            '<span class="ex-name" id="ex-title-' + se.id + '">' + esc(ex.nombre) + '</span>' +
+            (ex.variante ? '<span class="ex-variant">' + esc(ex.variante) + '</span>' : '') +
+            '<span class="ex-meta">' + esc(meta) + '</span>' +
+          '</span>' +
+          '<span class="chev" aria-hidden="true">▾</span>' +
+        '</button>' +
+      '</div>' +
       body +
     '</article>';
   }
